@@ -1,12 +1,17 @@
 {
-  "name": "lama-dev-next-dashboard",
-  "version": "0.1.0",
+  "name": "school-dashboard",
+  "version": "1.0.0",
+  "author": "Hilal Ahmad",
+  
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "next lint"
+  "dev": "next dev",
+  "build": "prisma generate && next build",
+  "start": "next start",
+  "postinstall": "prisma generate",
+  "lint": "next lint"
+
+
   },
   "dependencies": {
     "@clerk/elements": "^0.14.6",
