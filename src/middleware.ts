@@ -7,37 +7,44 @@ const matchers = Object.keys(routeAccessMap).map((route) => ({
   allowedRoles: routeAccessMap[route],
 }));
 
-console.log("[middleware] matchers:", matchers);
+export default clerkMiddleware(async (auth, req) => {
+  try {
+    const { sessionClaims } = auth();
 
-export default clerkMiddleware((auth, req) => {
-  // if (isProtectedRoute(req)) auth().protect()
+    // Defensive check — prevents crash if auth() fails or sessionClaims is undefined
+    if (!sessionClaims) {
+      console.warn("[middleware] No sessionClaims found — possibly unauthenticated or edge cold start");
+      return NextResponse.next();
+    }
 
-  const { sessionClaims } = auth();
+    const role = (sessionClaims.publicMetadata as { role?: string })?.role;
+    if (!role) {
+      console.warn("[middleware] No role found in publicMetadata");
+      return NextResponse.next();
+    }
 
-  console.log("[middleware] sessionClaims:", sessionClaims);
-  console.log("[middleware] publicMetadata:", sessionClaims?.publicMetadata);
-  const role = (sessionClaims?.publicMetadata as { role?: string })?.role;
-  console.log("[middleware] extracted role:", role);
-
-  for (const { matcher, allowedRoles } of matchers) {
-    if (matcher(req)) {
-      if (!role) {
-        console.warn("[middleware] No role found in publicMetadata, skipping redirect.");
-        continue;
-      }
-      if (!allowedRoles.includes(role)) {
-        console.log(`[middleware] Role '${role}' not allowed for route, redirecting.`);
-        return NextResponse.redirect(new URL(`/${role}`, req.url));
+    // Role-based route protection
+    for (const { matcher, allowedRoles } of matchers) {
+      if (matcher(req)) {
+        if (!allowedRoles.includes(role)) {
+          console.log(`[middleware] Role '${role}' not allowed for route, redirecting.`);
+          return NextResponse.redirect(new URL(`/${role}`, req.url));
+        }
       }
     }
+
+    return NextResponse.next();
+  } catch (err) {
+    console.error("[middleware] Failed:", err);
+    // Fail-safe: prevent 500s in Vercel Edge runtime
+    return NextResponse.next();
   }
 });
 
 export const config = {
   matcher: [
-    // Skip Next.js internals and all static files, unless found in search params
+    // Skip Next.js internals and all static files
     "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    // Always run for API routes
     "/(api|trpc)(.*)",
   ],
 };
