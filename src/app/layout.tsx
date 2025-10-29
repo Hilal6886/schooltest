@@ -7,11 +7,10 @@ import "react-toastify/dist/ReactToastify.css";
 
 const inter = Inter({ subsets: ["latin"] });
 
-export const metadata = {
-  title: "K’Labs School Management Dashboard",
-  description: "AI-powered School Management System by Hilal Ahmad",
+export const metadata: Metadata = {
+  title: "Lama Dev School Management Dashboard",
+  description: "Next.js School Management System",
 };
-
 
 export default function RootLayout({
   children,
